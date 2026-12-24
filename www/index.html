@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão de Jurus Fácil</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --card2:#0b1220; --text:#f8fafc; --muted:#94a3b8; --ok:#22c55e; --info:#38bdf8; --warn:#f59e0b; --err:#ef4444; --bd:#334155; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:14px; }
+    h1,h2,h3 { margin:0 0 8px; }
+    .top { margin-bottom:10px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .tab-btn { width:auto; padding:8px 12px; border-radius:999px; border:1px solid var(--bd); background:var(--card); color:var(--muted); font-weight:600; cursor:pointer; font-size:.86rem; }
+    .tab-btn.active { background:var(--info); color:#082f49; border-color:var(--info); }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin-bottom:12px; }
+    .kpi { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:12px; }
+    .kpi small { color:var(--muted); display:block; }
+    .kpi strong { font-size:1.15rem; }
+    .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:14px; margin-bottom:12px; }
+    label { display:block; font-size:.82rem; color:var(--muted); margin-top:8px; }
+    input,select,button { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--bd); background:var(--card2); color:var(--text); margin-top:4px; font-size:.92rem; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .btn { cursor:pointer; font-weight:600; border:none; background:var(--ok); color:#052e16; }
+    .btn.info { background:var(--info); color:#082f49; }
+    .btn.warn { background:var(--warn); color:#451a03; }
+    .btn.err { background:var(--err); color:#fff; }
+    .btn.ghost { background:transparent; border:1px solid var(--bd); color:var(--text); }
+    .btn.sm { width:auto; padding:6px 10px; font-size:.8rem; }
+    .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .cli-item { display:flex; justify-content:space-between; align-items:center; width:100%; text-align:left; background:var(--card2); border:1px solid var(--bd); border-radius:10px; padding:12px; margin-bottom:8px; cursor:pointer; }
+    .emp { border-left:3px solid var(--info); background:var(--card2); border-radius:8px; padding:12px; margin-top:10px; }
+    .emp div { margin:3px 0; }
+    .partes-box { border-left:3px solid var(--ok); background:var(--card2); border-radius:8px; padding:12px; margin-top:10px; }
+    .parte-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed var(--bd); }
+    .parte-row:last-child { border-bottom:none; }
+    .muted { color:var(--muted); font-size:.82rem; }
+    .ok-txt { color:#86efac; font-weight:600; font-size:.82rem; }
+    .lanc { display:flex; justify-content:space-between; gap:8px; font-size:.82rem; padding:6px 0; border-bottom:1px dashed var(--bd); }
+    .lock { position:fixed; inset:0; background:var(--bg); z-index:99; display:none; align-items:center; justify-content:center; padding:16px; }
+    .lock.open { display:flex; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:60; display:none; align-items:center; justify-content:center; padding:14px; }
+    .modal-bg.open { display:flex; }
+    .modal { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:16px; width:100%; max-width:460px; max-height:90vh; overflow:auto; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="lock" id="lockScreen">
+    <div class="modal">
+      <h3>App bloqueado</h3>
+      <div class="muted">Digite seu PIN local para entrar.</div>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" />
+      <div class="acts"><button class="btn" onclick="desbloquear()">Entrar</button></div>
+    </div>
+  </div>
+  <div class="top">
+    <h1>Gestão de Jurus Fácil</h1>
+  </div>
+  <div class="tabs" id="tabsBar">
+    <button class="tab-btn active" data-tab="clientes" onclick="irAba('clientes')">Clientes</button>
+    <button class="tab-btn" data-tab="novo" onclick="irAba('novo')">Novo Contrato</button>
+    <button class="tab-btn" data-tab="resumo" onclick="irAba('resumo')">Resumo</button>
+    <button class="tab-btn" data-tab="seguranca" onclick="irAba('seguranca')">Segurança</button>
+    <button class="tab-btn" data-tab="backup" onclick="irAba('backup')">Backup</button>
+  </div>
+  <div id="aba-clientes" class="card">
+    <input id="busca" placeholder="Buscar cliente..." oninput="render()" />
+    <div id="listaClientes" style="margin-top:10px"></div>
+  </div>
+  <div id="aba-novo" class="card hidden">
+    <h2 id="tituloForm">Novo Contrato</h2>
+    <form onsubmit="salvarContrato(event)">
+      <label>Cliente</label><input id="nome" required placeholder="Ex.: Fulano" />
+      <div class="row">
+        <div><label>Capital (R$)</label><input id="capital" type="number" step="0.01" min="0.01" required /></div>
+        <div><label>Taxa mensal (%)</label><input id="taxa" type="number" step="0.01" min="0" value="10" required /></div>
+      </div>
+      <div class="row">
+        <div><label>Data de início</label><input id="dataInicio" type="date" required /></div>
+        <div><label>Dia de vencimento</label><input id="diaVenc" type="number" min="1" max="31" value="1" required /></div>
+      </div>
+      <label><input type="checkbox" id="retro" style="width:auto" onchange="toggleRetro()" /> Retroativo: já marcar meses pagos até hoje</label>
+      <div id="retroBox" class="hidden"><label>Meses já pagos</label><input id="mesesPagos" type="number" min="0" max="120" value="1" /></div>
+      <div class="acts"><button class="btn" type="submit">Salvar contrato</button><button class="btn ghost" type="button" onclick="cancelarNovoContrato()">Limpar</button></div>
+    </form>
+  </div>
+  <div id="aba-resumo" class="hidden">
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h3>Visualização de contratos</h3>
+      <label>Mostrar</label>
+      <select id="filtro" onchange="render()">
+        <option value="todos">Juros total (todos)</option>
+        <option value="ativos">Com saldo / ativos</option>
+        <option value="encerrados">Encerrados</option>
+      </select>
+      <div id="listaResumo" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div id="aba-seguranca" class="card hidden">
+    <h2>Segurança</h2>
+    <label>PIN numérico (vazio para remover)</label>
+    <input id="segPin" type="password" inputmode="numeric" placeholder="Ex.: 1234" />
+    <label><input id="segAutoLock" type="checkbox" style="width:auto" /> Bloquear ao minimizar/trocar de app</label>
+    <div class="acts">
+      <button class="btn" type="button" onclick="salvarSeguranca()">Salvar PIN</button>
+      <button class="btn warn sm" type="button" onclick="bloquearAgora()">Bloquear agora</button>
+    </div>
+  </div>
+  <div id="aba-backup" class="card hidden">
+    <h2>Backup</h2>
+    <div class="muted">Salve ou restaure seus dados locais em arquivo JSON.</div>
+    <div class="acts">
+      <button class="btn" type="button" onclick="exportarJSON()">Criar Backup</button>
+      <button class="btn info" type="button" onclick="document.getElementById('imp').click()">Importar Backup</button>
+      <input id="imp" type="file" accept="application/json" class="hidden" onchange="importarJSON(event)" />
+    </div>
+  </div>
+  <div id="viewCliente" class="hidden"><div class="card" id="detalheCliente"></div></div>
+  <div class="modal-bg" id="modalPartes"><div class="modal"><h3>Modalidade Em Partes</h3><div class="muted" id="partesResumoTopo"></div><label>Quantidade de partes</label><select id="partesQtd" onchange="trocarQtdPartes()"><option value="2">2 partes</option><option value="3">3 partes</option><option value="4">4 partes</option></select><div id="partesLinhas"></div><div class="acts"><button class="btn" type="button" onclick="salvarEmPartes()">Salvar Em Partes</button><button class="btn warn sm" type="button" onclick="desativarEmPartes()">Desativar</button><button class="btn ghost" type="button" onclick="fechar('modalPartes')">Cancelar</button></div></div></div>
+  <div class="modal-bg" id="modalLanc"><div class="modal"><h3>Lançar pagamento</h3><form onsubmit="confirmarLanc(event)"><label>Tipo</label><select id="tipoLanc"><option value="juros">Juros recebidos</option><option value="amortizacao">Abatimento parcial de capital</option></select><label>Valor (R$)</label><input id="valorLanc" type="number" step="0.01" min="0.01" required /><label>Data</label><input id="dataLanc" type="date" required /><div class="acts"><button class="btn" type="submit">Salvar</button><button class="btn ghost" type="button" onclick="fechar('modalLanc')">Cancelar</button></div></form></div></div>
+  <div class="modal-bg" id="modalCap"><div class="modal"><h3>Alterar capital</h3><form onsubmit="confirmarCap(event)"><label>Novo capital (R$)</label><input id="novoCap" type="number" step="0.01" min="0" required /><div class="acts"><button class="btn warn" type="submit">Atualizar</button><button class="btn ghost" type="button" onclick="fechar('modalCap')">Cancelar</button></div></form></div></div>
+  <div class="modal-bg" id="modalVenc"><div class="modal"><h3>Alterar vencimento</h3><form onsubmit="confirmarVenc(event)"><label>Novo dia (1 a 31)</label><input id="novoVenc" type="number" min="1" max="31" required /><div class="acts"><button class="btn info" type="submit">Salvar</button><button class="btn ghost" type="button" onclick="fechar('modalVenc')">Cancelar</button></div></form></div></div>
+  <div class="modal-bg" id="modalAcordo"><div class="modal"><h3>Negociar acordo</h3><form onsubmit="confirmarAcordo(event)"><label>Parcelas do acordo</label><input id="acordoQtd" type="number" min="1" max="120" value="5" required oninput="atualizarResumoAcordo()" /><label>Valor de cada parcela (R$)</label><input id="acordoValor" type="number" step="0.01" min="0.01" required oninput="atualizarResumoAcordo()" /><div class="muted" id="acordoResumo" style="margin-top:8px"></div><div class="acts"><button class="btn" type="submit">Aplicar acordo</button><button class="btn ghost" type="button" onclick="fechar('modalAcordo')">Cancelar</button></div></form></div></div>
+  <div class="modal-bg" id="modalAdiantado"><div class="modal"><h3>Pago adiantado</h3><div class="muted" id="adiantadoInfo"></div><div class="acts"><button class="btn sm" type="button" onclick="confirmarAdiantadoTotal()">Foi tudo (1 toque)</button><button class="btn info sm" type="button" onclick="document.getElementById('boxAdiantadoParcial').classList.remove('hidden')">Parcial / mês seguinte</button></div><form id="boxAdiantadoParcial" class="hidden" onsubmit="confirmarAdiantadoValor(event)"><label>Valor pago agora (R$)</label><input id="adiantadoValor" type="number" step="0.01" min="0.01" required /><label>Data</label><input id="adiantadoData" type="date" required /><div class="acts"><button class="btn" type="submit">Lançar</button><button class="btn ghost" type="button" onclick="fechar('modalAdiantado')">Cancelar</button></div></form></div></div>
+  <script>
+    const KEY='gestor_juros_v3', PIN_KEY='gestor_juros_pin', AUTO_KEY='gestor_juros_autolock';
+    let state=load(), clienteAtivoId=null, alvoEmpId=null, preClienteNome='';
+    const uid=p=>p+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+    const hoje=()=>new Date().toISOString().slice(0,10);
+    const cicloAtual=()=>hoje().slice(0,7);
+    const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    const fmtDataBR=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return `Dia ${d}/${m}/${y}`; };
+    function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)||'{}'); return Array.isArray(d.clientes)?d:{clientes:[]}; }catch{ return {clientes:[]}; } }
+    const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+    const toggleRetro=()=>document.getElementById('retroBox').classList.toggle('hidden',!document.getElementById('retro').checked);
+    const fechar=id=>{ document.getElementById(id).classList.remove('open'); alvoEmpId=null; };
+    function irAba(nome){
+      clienteAtivoId=null;
+      document.getElementById('viewCliente').classList.add('hidden');
+      ['clientes','novo','resumo','seguranca','backup'].forEach(t=>{
+        document.getElementById('aba-'+t).classList.toggle('hidden',t!==nome);
+      });
+      document.querySelectorAll('#tabsBar .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===nome));
+      if(nome==='seguranca') carregarSeguranca();
+      render();
+    }
+    function carregarSeguranca(){ document.getElementById('segPin').value=localStorage.getItem(PIN_KEY)||''; document.getElementById('segAutoLock').checked=localStorage.getItem(AUTO_KEY)==='1'; }
+    function salvarSeguranca(){ const p=document.getElementById('segPin').value.trim(); if(p) localStorage.setItem(PIN_KEY,p); else localStorage.removeItem(PIN_KEY); localStorage.setItem(AUTO_KEY,document.getElementById('segAutoLock').checked?'1':'0'); alert('PIN salvo.'); }
+    function bloquearAgora(){ if(!localStorage.getItem(PIN_KEY)) return alert('Defina um PIN em Segurança.'); document.getElementById('pinInput').value=''; document.getElementById('lockScreen').classList.add('open'); }
+    function desbloquear(){ if(document.getElementById('pinInput').value===localStorage.getItem(PIN_KEY)) document.getElementById('lockScreen').classList.remove('open'); else alert('PIN incorreto.'); }
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden&&localStorage.getItem(AUTO_KEY)==='1'&&localStorage.getItem(PIN_KEY)) document.getElementById('lockScreen').classList.add('open'); });
+    function normalizarContrato(emp){
+      if(!Array.isArray(emp.lancamentos)) emp.lancamentos=[];
+      const cap=Number(emp.capital||0);
+      if(typeof emp.capitalBase!=='number'||Number.isNaN(emp.capitalBase)){
+        const amortAnt=emp.lancamentos.filter(l=>l.tipo==='amortizacao').reduce((s,l)=>s+Number(l.valor||0),0);
+        emp.capitalBase=Number((cap+amortAnt).toFixed(2));
+      }
+      emp.creditoAdiantado=Number(emp.creditoAdiantado||0);
+      return emp;
+    }
+    function calcularResumoContrato(emp){
+      normalizarContrato(emp);
+      const jurosRecebidos=emp.lancamentos.filter(l=>l.tipo==='juros').reduce((s,l)=>s+Number(l.valor||0),0);
+      const amortizado=emp.lancamentos.filter(l=>l.tipo==='amortizacao').reduce((s,l)=>s+Number(l.valor||0),0);
+      const recebidoTotal=jurosRecebidos+amortizado;
+      const capitalBase=Number(emp.capitalBase||0), saldoRua=Number(emp.capital||0);
+      const parcelaRef=emp.acordo?.ativo?Number(emp.acordo.valorParcela||0):Number((saldoRua*(Number(emp.taxa||0)/100))||0);
+      const pagouCapital=capitalBase>0&&recebidoTotal>=capitalBase;
+      const faltaCapital=Math.max(0,Number((capitalBase-recebidoTotal).toFixed(2)));
+      const parcelasFaltantes=!pagouCapital&&parcelaRef>0?Math.ceil(faltaCapital/parcelaRef):null;
+      const lucroExcedente=pagouCapital?Math.max(0,Number((recebidoTotal-capitalBase).toFixed(2))):0;
+      const mesesCobertos=parcelaRef>0?Math.floor(emp.creditoAdiantado/parcelaRef):0;
+      return {jurosRecebidos,amortizado,recebidoTotal,capitalBase,saldoRua,parcelaRef,pagouCapital,faltaCapital,parcelasFaltantes,lucroExcedente,mesesCobertos};
+    }
+    function achar(empId){ for(const c of state.clientes){ const emp=c.emprestimos.find(x=>x.id===empId); if(emp) return {c,emp:normalizarContrato(emp)}; } return null; }
+    function capitalConsolidadoCliente(c){ return (c.emprestimos||[]).filter(e=>!e.encerrado).reduce((s,e)=>s+Number(e.capital||0),0); }
+    function salvarContrato(e){
+      e.preventDefault();
+      const nome=(preClienteNome||document.getElementById('nome').value).trim();
+      const capital=Number(document.getElementById('capital').value), taxa=Number(document.getElementById('taxa').value);
+      const dataInicio=document.getElementById('dataInicio').value, diaVenc=Math.min(31,Math.max(1,Number(document.getElementById('diaVenc').value)));
+      const retro=document.getElementById('retro').checked, meses=retro?Math.max(0,Number(document.getElementById('mesesPagos').value||0)):0;
+      if(!nome||capital<=0||!dataInicio) return;
+      let c=state.clientes.find(x=>x.nome.toLowerCase()===nome.toLowerCase());
+      if(!c){ c={id:uid('cli'),nome,emprestimos:[]}; state.clientes.push(c); }
+      const lancs=[];
+      if(retro&&meses>0){ const jMes=Number((capital*(taxa/100)).toFixed(2)); for(let i=1;i<=meses;i++) lancs.push({id:uid('l'),tipo:'juros',valor:jMes,data:hoje(),obs:'Retroativo'}); }
+      c.emprestimos.push({id:uid('emp'),capital,capitalBase:Number(capital.toFixed(2)),taxa,dataInicio,diaVenc,encerrado:false,creditoAdiantado:0,lancamentos:lancs});
+      save(); cancelarNovoContrato(); abrirTelaCliente(c.id);
+    }
+    function iniciarNovoContratoParaCliente(nome){ preClienteNome=nome; document.getElementById('nome').value=nome; document.getElementById('nome').readOnly=true; document.getElementById('tituloForm').textContent='Fazer Outro Contrato — '+nome; irAba('novo'); }
+    function cancelarNovoContrato(){ preClienteNome=''; document.getElementById('nome').value=''; document.getElementById('nome').readOnly=false; document.getElementById('tituloForm').textContent='Novo Contrato'; document.getElementById('capital').value=''; document.getElementById('retro').checked=false; toggleRetro(); }
+    function abrirEmPartes(cliId){ const c=state.clientes.find(x=>x.id===cliId); if(!c) return; clienteAtivoId=c.id; const emps=c.emprestimos.filter(e=>!e.encerrado); if(!emps.length) return alert('Cliente não tem contratos ativos.'); document.getElementById('partesResumoTopo').textContent=`Capital consolidado: ${brl(capitalConsolidadoCliente(c))} (não altera o capital dos contratos)`; const atuais=c.planoEmPartes?.partes||[]; const qtd=atuais.length>=2&&atuais.length<=4?atuais.length:2; document.getElementById('partesQtd').value=String(qtd); renderLinhasPartes(c,qtd,atuais); document.getElementById('modalPartes').classList.add('open'); }
+    function trocarQtdPartes(){ const c=state.clientes.find(x=>x.id===clienteAtivoId); if(!c) return; renderLinhasPartes(c,Number(document.getElementById('partesQtd').value||2),c.planoEmPartes?.partes||[]); }
+    function renderLinhasPartes(c,qtd,atuais){ const emps=c.emprestimos.filter(e=>!e.encerrado); const totalRef=emps.reduce((s,e)=>s+calcularResumoContrato(e).parcelaRef,0); const padraoVal=qtd>0?Number((totalRef/qtd).toFixed(2)):0; let html=''; for(let i=0;i<qtd;i++){ const p=atuais[i]||{}; const alvoDef=p.empId||(emps[i]||emps[0]).id; const opts=emps.map((e,idx)=>`<option value="${e.id}" ${e.id===alvoDef?'selected':''}>Contrato #${idx+1} (${brl(e.capital)})</option>`).join(''); html+=`<div class="emp"><strong>Parte ${i+1}</strong><div class="row"><div><label>Dia (1-31)</label><input class="p-dia" type="number" min="1" max="31" value="${p.dia||(i===0?5:25)}" required /></div><div><label>Valor (R$)</label><input class="p-val" type="number" step="0.01" min="0.01" value="${p.valor??padraoVal}" required /></div></div><label>Destino contábil</label><select class="p-emp">${opts}</select></div>`; } document.getElementById('partesLinhas').innerHTML=html; }
+    function salvarEmPartes(){ const c=state.clientes.find(x=>x.id===clienteAtivoId); if(!c) return; const dias=[...document.querySelectorAll('#partesLinhas .p-dia')].map(el=>Math.min(31,Math.max(1,Number(el.value||1)))); const vals=[...document.querySelectorAll('#partesLinhas .p-val')].map(el=>Number(Number(el.value||0).toFixed(2))); const emps=[...document.querySelectorAll('#partesLinhas .p-emp')].map(el=>el.value); const antigas=c.planoEmPartes?.partes||[]; c.planoEmPartes={ativo:true,partes:dias.map((dia,i)=>({id:antigas[i]?.id||uid('pt'),dia,valor:vals[i],empId:emps[i],pagoCiclo:antigas[i]?.pagoCiclo||null}))}; save(); fechar('modalPartes'); renderCliente(c.id); }
+    function desativarEmPartes(){ const c=state.clientes.find(x=>x.id===clienteAtivoId); if(!c) return; delete c.planoEmPartes; save(); fechar('modalPartes'); renderCliente(c.id); }
+    function baixarParteEmPartes(cliId,parteId){ const c=state.clientes.find(x=>x.id===cliId); const parte=c?.planoEmPartes?.partes?.find(p=>p.id===parteId); if(!c||!parte) return; const alvo=achar(parte.empId)?.emp||c.emprestimos.find(e=>!e.encerrado); if(!alvo) return alert('Nenhum contrato ativo.'); const data=hoje(), ciclo=data.slice(0,7); alvo.lancamentos.push({id:uid('l'),tipo:'juros',valor:Number(parte.valor||0),data,obs:`Em partes (dia ${String(parte.dia).padStart(2,'0')})`,parteId:parte.id,ciclo}); if(alvo.acordo?.ativo) alvo.acordo.parcelasRestantes=Math.max(0,Number(alvo.acordo.parcelasRestantes||0)-1); parte.pagoCiclo=ciclo; save(); renderCliente(c.id); }
+    function abrirLanc(empId,tipo='juros',valor=null){ alvoEmpId=empId; const f=achar(empId); if(!f) return; const r=calcularResumoContrato(f.emp); document.getElementById('tipoLanc').value=tipo; document.getElementById('valorLanc').value=valor!==null?valor:r.parcelaRef.toFixed(2); document.getElementById('dataLanc').value=hoje(); document.getElementById('modalLanc').classList.add('open'); }
+    function confirmarLanc(e){ e.preventDefault(); const f=achar(alvoEmpId); if(!f) return; const tipo=document.getElementById('tipoLanc').value, valor=Number(document.getElementById('valorLanc').value), data=document.getElementById('dataLanc').value; f.emp.lancamentos.push({id:uid('l'),tipo,valor,data,ciclo:data.slice(0,7)}); if(tipo==='amortizacao') f.emp.capital=Math.max(0,Number((f.emp.capital-valor).toFixed(2))); if(tipo==='juros'&&f.emp.acordo?.ativo) f.emp.acordo.parcelasRestantes=Math.max(0,Number(f.emp.acordo.parcelasRestantes||0)-1); save(); fechar('modalLanc'); renderCliente(f.c.id); }
+    function estornar(empId,lancId){ const f=achar(empId); if(!f) return; const idx=f.emp.lancamentos.findIndex(x=>x.id===lancId); if(idx<0) return; const l=f.emp.lancamentos[idx]; if(l.tipo==='amortizacao') f.emp.capital=Number((f.emp.capital+l.valor).toFixed(2)); f.emp.lancamentos.splice(idx,1); if(l.parteId&&f.c.planoEmPartes?.partes){ const parte=f.c.planoEmPartes.partes.find(p=>p.id===l.parteId); const ainda=f.c.emprestimos.some(e=>(e.lancamentos||[]).some(x=>x.parteId===l.parteId&&x.ciclo===l.ciclo)); if(parte&&!ainda&&parte.pagoCiclo===l.ciclo) parte.pagoCiclo=null; } save(); renderCliente(f.c.id); }
+    function abrirCap(empId){ alvoEmpId=empId; const f=achar(empId); if(!f) return; document.getElementById('novoCap').value=f.emp.capital; document.getElementById('modalCap').classList.add('open'); }
+    function confirmarCap(e){ e.preventDefault(); const f=achar(alvoEmpId); if(!f) return; const v=Number(Number(document.getElementById('novoCap').value).toFixed(2)); f.emp.capital=v; f.emp.capitalBase=v; save(); fechar('modalCap'); renderCliente(f.c.id); }
+    function abrirVenc(empId){ alvoEmpId=empId; const f=achar(empId); if(!f) return; document.getElementById('novoVenc').value=f.emp.diaVenc; document.getElementById('modalVenc').classList.add('open'); }
+    function confirmarVenc(e){ e.preventDefault(); const f=achar(alvoEmpId); if(!f) return; f.emp.diaVenc=Math.min(31,Math.max(1,Number(document.getElementById('novoVenc').value))); save(); fechar('modalVenc'); renderCliente(f.c.id); }
+    function abrirAcordo(empId){ alvoEmpId=empId; const f=achar(empId); if(!f) return; document.getElementById('acordoQtd').value=f.emp.acordo?.parcelasRestantes||5; document.getElementById('acordoValor').value=f.emp.acordo?.valorParcela||(f.emp.capital*(f.emp.taxa/100)).toFixed(2); atualizarResumoAcordo(); document.getElementById('modalAcordo').classList.add('open'); }
+    function atualizarResumoAcordo(){ const qtd=Math.max(1,Number(document.getElementById('acordoQtd').value||0)), val=Number(document.getElementById('acordoValor').value||0), f=achar(alvoEmpId), cap=f?f.emp.capital:0, diff=(qtd*val)-cap; document.getElementById('acordoResumo').textContent=`Total: ${brl(qtd*val)} (${diff>=0?'+':''}${brl(diff)} vs. capital)`; }
+    function confirmarAcordo(e){ e.preventDefault(); const f=achar(alvoEmpId); if(!f) return; const qtd=Math.max(1,Number(document.getElementById('acordoQtd').value)), val=Number(document.getElementById('acordoValor').value); f.emp.acordo={ativo:true,parcelasRestantes:qtd,valorParcela:val,totalAcordo:Number((qtd*val).toFixed(2))}; save(); fechar('modalAcordo'); renderCliente(f.c.id); }
+    function cancelarAcordo(empId){ const f=achar(empId); if(!f) return; delete f.emp.acordo; save(); renderCliente(f.c.id); }
+    function abrirPagoAdiantado(empId){ alvoEmpId=empId; const f=achar(empId); if(!f) return; const r=calcularResumoContrato(f.emp); const falta=Math.max(0,Number((r.parcelaRef-f.emp.creditoAdiantado).toFixed(2))); document.getElementById('adiantadoInfo').textContent=`Juros: ${brl(r.parcelaRef)} • Crédito: ${brl(f.emp.creditoAdiantado)} • Falta mês: ${brl(falta)}`; document.getElementById('adiantadoValor').value=(falta||r.parcelaRef).toFixed(2); document.getElementById('adiantadoData').value=hoje(); document.getElementById('boxAdiantadoParcial').classList.add('hidden'); document.getElementById('modalAdiantado').classList.add('open'); }
+    function aplicarAdiantado(emp,valor,data,obs){ const r=calcularResumoContrato(emp); emp.lancamentos.push({id:uid('l'),tipo:'juros',valor:Number(valor.toFixed(2)),data,obs,ciclo:data.slice(0,7)}); const total=Number((emp.creditoAdiantado+valor).toFixed(2)); if(r.parcelaRef>0){ emp.creditoAdiantado=Math.max(0,Number((total-r.parcelaRef).toFixed(2))); if(emp.acordo?.ativo) emp.acordo.parcelasRestantes=Math.max(0,Number(emp.acordo.parcelasRestantes||0)-Math.max(1,Math.floor(total/r.parcelaRef))); } else emp.creditoAdiantado=total; }
+    function confirmarAdiantadoTotal(){ const f=achar(alvoEmpId); if(!f) return; const r=calcularResumoContrato(f.emp); const v=Math.max(0,Number((r.parcelaRef-f.emp.creditoAdiantado).toFixed(2))); if(v<=0) return fechar('modalAdiantado'); aplicarAdiantado(f.emp,v,hoje(),'Pago adiantado'); save(); fechar('modalAdiantado'); renderCliente(f.c.id); }
+    function confirmarAdiantadoValor(e){ e.preventDefault(); const f=achar(alvoEmpId); if(!f) return; const v=Number(document.getElementById('adiantadoValor').value), d=document.getElementById('adiantadoData').value||hoje(); if(v<=0) return; aplicarAdiantado(f.emp,v,d,'Pago adiantado / crédito'); save(); fechar('modalAdiantado'); renderCliente(f.c.id); }
+    function encerrarEmp(empId){ const f=achar(empId); if(!f) return; f.emp.encerrado=!f.emp.encerrado; save(); renderCliente(f.c.id); }
+    function excluirEmp(empId){ if(!confirm('Excluir este contrato permanentemente?')) return; const f=achar(empId); if(!f) return; f.c.emprestimos=f.c.emprestimos.filter(x=>x.id!==empId); state.clientes=state.clientes.filter(x=>x.emprestimos.length>0); save(); if(state.clientes.some(x=>x.id===f.c.id)) renderCliente(f.c.id); else irAba('clientes'); }
+    function abrirTelaCliente(id){ clienteAtivoId=id; ['clientes','novo','resumo','seguranca','backup'].forEach(t=>document.getElementById('aba-'+t).classList.add('hidden')); document.getElementById('viewCliente').classList.remove('hidden'); renderCliente(id); }
+    function exportarJSON(){ const b=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const u=URL.createObjectURL(b),a=document.createElement('a'); a.href=u; a.download=`backup-juros-${hoje()}.json`; a.click(); URL.revokeObjectURL(u); }
+    function importarJSON(e){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(Array.isArray(d.clientes)){ state=d; save(); irAba('clientes'); } }catch{ alert('JSON inválido.'); } }; r.readAsText(f); }
+    function render(){ let capTotal=0, jurosTotal=0; const q=(document.getElementById('busca').value||'').toLowerCase(), filtro=document.getElementById('filtro').value; const cliHtml=state.clientes.filter(c=>c.nome.toLowerCase().includes(q)).map(c=>{ const capCli=capitalConsolidadoCliente(c); return `<button class="cli-item" onclick="abrirTelaCliente('${c.id}')"><strong>${c.nome}</strong><span class="muted">${brl(capCli)}</span></button>`; }).join(''); const resHtml=state.clientes.filter(c=>{ const temAtivo=c.emprestimos.some(e=>!e.encerrado&&Number(e.capital||0)>0); return filtro==='ativos'?temAtivo:filtro==='encerrados'?!temAtivo:true; }).map(c=>{ const capCli=capitalConsolidadoCliente(c); const jCli=c.emprestimos.reduce((s,e)=>s+calcularResumoContrato(e).jurosRecebidos,0); capTotal+=capCli; jurosTotal+=jCli; return `<button class="cli-item" onclick="abrirTelaCliente('${c.id}')"><strong>${c.nome}</strong><span class="muted">${brl(jCli)}</span></button>`; }).join(''); document.getElementById('kpis').innerHTML=`<div class="kpi"><small>Capital na rua</small><strong>${brl(capTotal)}</strong></div><div class="kpi"><small>Juros recebidos total</small><strong style="color:#86efac">${brl(jurosTotal)}</strong></div>`; document.getElementById('listaClientes').innerHTML=cliHtml||'<div class="muted">Nenhum cliente encontrado.</div>'; document.getElementById('listaResumo').innerHTML=resHtml||'<div class="muted">Nenhum contrato neste filtro.</div>'; }
+    function renderCliente(id){ const c=state.clientes.find(x=>x.id===id); if(!c) return irAba('clientes'); const capTotalCli=capitalConsolidadoCliente(c); const jurosTotalCli=c.emprestimos.reduce((s,e)=>s+calcularResumoContrato(e).jurosRecebidos,0); const cic=cicloAtual(); let partesCard=''; const partesOrdenadas=c.planoEmPartes?.ativo&&Array.isArray(c.planoEmPartes.partes)?[...c.planoEmPartes.partes].sort((a,b)=>Number(a.dia||0)-Number(b.dia||0)):[]; if(partesOrdenadas.length){ const linhas=partesOrdenadas.map((p,idx)=>`<div class="parte-row"><div><strong>Parte ${idx+1}</strong> • Todo dia <strong>${String(p.dia).padStart(2,'0')}</strong> • <strong>${brl(p.valor)}</strong></div><div>${p.pagoCiclo===cic?'<span class="ok-txt">Pago no mês</span>':`<button class="btn sm" onclick="baixarParteEmPartes('${c.id}','${p.id}')">Pagar parte</button>`}</div></div>`).join(''); partesCard=`<div class="partes-box"><div><strong>Cobrança Em Partes</strong> <span class="muted">• Capital consolidado: ${brl(capTotalCli)}</span></div>${linhas}<div class="acts"><button class="btn ghost sm" onclick="abrirEmPartes('${c.id}')">Editar partes</button><button class="btn warn sm" onclick="clienteAtivoId='${c.id}';desativarEmPartes()">Desativar</button></div></div>`; } const empsOrdenados=[...c.emprestimos].sort((a,b)=>Number(a.diaVenc||0)-Number(b.diaVenc||0)); const emps=empsOrdenados.map((emp,i)=>{ const r=calcularResumoContrato(emp); const statusCap=r.pagouCapital?`<div>Este contrato já deu <strong>${brl(r.lucroExcedente)}</strong> de lucro</div>`:(r.parcelasFaltantes?`<div>Faltam ${r.parcelasFaltantes} parcelas de ${brl(r.parcelaRef)} para pagar o capital</div>`:`<div>Faltam ${brl(r.faltaCapital)} para pagar o capital</div>`); const acordoHtml=emp.acordo?.ativo?`<div>Acordo ativo: faltam ${emp.acordo.parcelasRestantes}x de ${brl(emp.acordo.valorParcela)} <button class="btn ghost sm" onclick="cancelarAcordo('${emp.id}')">Desfazer acordo</button></div>`:''; const credHtml=emp.creditoAdiantado>0?`<div>Crédito adiantado: <strong style="color:#86efac">${brl(emp.creditoAdiantado)}</strong>${r.mesesCobertos>0?` (${r.mesesCobertos} mês(es) coberto(s))`:''}</div>`:''; const lancs=emp.lancamentos.map(l=>`<div class="lanc"><span>${l.tipo==='juros'?'Juros':'Abatimento'} • ${brl(l.valor)} • ${l.data}${l.obs?' — '+l.obs:''}</span><button class="btn ghost sm" onclick="estornar('${emp.id}','${l.id}')">Estornar</button></div>`).join(''); return `<div class="emp"><div><strong>Contrato #${i+1}</strong> ${emp.encerrado?'(Encerrado)':''}</div><div>Juros recebido: <strong>${brl(r.jurosRecebidos)}</strong></div><div>Capital: <strong>${brl(emp.capital)}</strong></div><div>Juros ${emp.taxa}%: <strong>${brl(r.parcelaRef)}</strong></div><div>Início: ${fmtDataBR(emp.dataInicio)}</div><div>Vencimento: ${String(emp.diaVenc).padStart(2,'0')} (todo dia ${String(emp.diaVenc).padStart(2,'0')})</div><div>Recebido até agora: ${brl(r.recebidoTotal)}</div>${statusCap}${acordoHtml}${credHtml}<div class="acts"><button class="btn sm" onclick="abrirPagoAdiantado('${emp.id}')">Pago adiantado</button><button class="btn info sm" onclick="abrirLanc('${emp.id}','juros',${r.parcelaRef})">Lançar juros</button><button class="btn ghost sm" onclick="abrirLanc('${emp.id}','amortizacao','')">Abatimento</button><button class="btn warn sm" onclick="abrirCap('${emp.id}')">Alterar capital</button><button class="btn ghost sm" onclick="abrirVenc('${emp.id}')">Alterar vencimento</button><button class="btn ghost sm" onclick="abrirAcordo('${emp.id}')">Negociar acordo</button><button class="btn ghost sm" onclick="encerrarEmp('${emp.id}')">${emp.encerrado?'Reabrir':'Quitar/Encerrar'}</button><button class="btn err sm" onclick="excluirEmp('${emp.id}')">Excluir</button></div>${lancs?`<div style="margin-top:8px">${lancs}</div>`:''}</div>`; }).join(''); document.getElementById('detalheCliente').innerHTML=`<button class="btn ghost sm" onclick="irAba('clientes')">← Voltar</button><h2 style="margin-top:10px">${c.nome}</h2><div>Capital total: <strong>${brl(capTotalCli)}</strong></div><div>Juros recebidos total: <strong style="color:#86efac">${brl(jurosTotalCli)}</strong></div><div class="acts"><button class="btn sm" onclick="iniciarNovoContratoParaCliente('${c.nome.replace(/'/g,"\\'")}')">Fazer Outro Contrato</button><button class="btn info sm" onclick="abrirEmPartes('${c.id}')">${c.planoEmPartes?.ativo?'Em partes (ativo)':'Em partes'}</button></div>${partesCard}${emps}`; }
+    document.getElementById('dataInicio').value=hoje(); carregarSeguranca();
+    if(localStorage.getItem(PIN_KEY)) document.getElementById('lockScreen').classList.add('open');
+    render();
+  </script>
+</body>
+</html>
